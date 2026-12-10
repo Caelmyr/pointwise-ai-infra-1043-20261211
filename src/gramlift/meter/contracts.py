@@ -7,22 +7,36 @@ from ..schedule.contracts import integer, identifier
 class Energy:
     group: str
     capture: str
-    estimated: int
+    diagonal: int
+    combined: int | None
+    lower_bound: int
+    upper_bound: int
     count: int
     observed: int
     missing: int
     stale: int
+    complete: bool
     status: str
 
     def record(self) -> dict:
         return {
             "group": self.group,
             "capture": self.capture,
-            "energy": self.estimated,
+            # Diagonal: sum of the per-microbatch squared norms declared by the manifest.
+            "energy": self.diagonal,
+            "diagonal": self.diagonal,
+            # Exact unscaled squared norm of the combined gradient, only when every
+            # pair of microbatches has an in-scope witness.
+            "combined_energy": self.combined,
+            # Integer bounds that always bracket the true combined energy, even with
+            # missing pairs. Checkable without floating point.
+            "lower_bound": self.lower_bound,
+            "upper_bound": self.upper_bound,
             "microbatches": self.count,
             "observed_pairs": self.observed,
             "missing_pairs": self.missing,
             "stale_pairs": self.stale,
+            "evidence_complete": self.complete,
             "status": self.status,
         }
 

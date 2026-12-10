@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from ..delivery.contracts import WriteEvent
 from ..scaleplan.contracts import Handoff
 from ..schedule.contracts import identifier
 from .contracts import Checkpoint
@@ -23,9 +24,10 @@ class Optimizer:
 
     def apply(self, plan: Handoff) -> dict:
         current = self.file.state()
-        updated, receipt = apply_update(current, plan)
-        self.file.save(updated)
-        return {"receipt": receipt.summary(), "current": updated.current.record()}
+        updated, event, outcome = apply_update(current, plan)
+        if event is not None:
+            self.file.save(updated)
+        return outcome
 
     def events(self) -> list[dict]:
         return self.file.state().events
@@ -72,8 +74,19 @@ class Optimizer:
     def preview_scope(self, plan: Handoff) -> dict:
         state = self.file.state()
         current = state.current
-        trial, event = apply_update(state, plan)
+        trial, event, _ = apply_update(state, plan)
+        if event is None:
+            stored = next(WriteEvent.parse(item) for item in state.events
+                          if item["handoff"]["delivery"] == plan.delivery)
+            return {
+                "deduped": True,
+                "before": current.record(),
+                "after": current.record(),
+                "group_changes": {key: {"from": stored.before[key], "to": stored.after[key]}
+                                  for key in plan.groups},
+            }
         return {
+            "deduped": False,
             "before": current.record(),
             "after": trial.current.record(),
             "group_changes": {key: {"from": event.before[key], "to": event.after[key]} for key in plan.groups},

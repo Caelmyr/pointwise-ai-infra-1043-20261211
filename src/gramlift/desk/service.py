@@ -5,6 +5,7 @@ from ..files import work_lock
 from ..gramlog.service import GramLog
 from ..meter.service import Meter
 from ..optimizer.service import Optimizer
+from ..recovery.engine import decide
 from ..scaleplan.contracts import Handoff
 from ..scaleplan.service import Plans
 from ..schedule.service import Schedule
@@ -52,6 +53,32 @@ class Desk:
     def preview(self, replay: str) -> dict:
         manifest = self.schedule.replay(replay)
         return self.meter.preview(manifest, self.log.rows(replay)).record()
+
+    def diagnostic(self, replay: str):
+        manifest = self.schedule.replay(replay)
+        return self.meter.preview(manifest, self.log.rows(replay))
+
+    def recover(self, replay: str, delivery: str) -> dict:
+        """Default fault-step recovery driven by the energy diagnostic.
+
+        Chooses one worker factor and the maximal provably safe group set at that
+        factor, builds the integer handoff and applies exactly one update to the
+        worker checkpoint. Re-sending the same delivery is idempotent.
+        """
+        with work_lock(self.root):
+            manifest = self.schedule.replay(replay)
+            report = self.meter.preview(manifest, self.log.rows(replay))
+            decision = decide(manifest, report.groups)
+            handoff = self.plans.make(manifest, list(decision.groups),
+                                      decision.divisor, delivery)
+            outcome = self.optimizer.apply(Handoff.parse(handoff))
+            return {
+                "diagnostic": report.record(),
+                "decision": decision.record(),
+                "handoff": handoff,
+                "outcome": outcome,
+                "weights_written": self.state(),
+            }
 
     def coverage(self, replay: str) -> dict:
         return self.log.coverage(self.schedule.replay(replay))

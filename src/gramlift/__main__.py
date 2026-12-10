@@ -38,6 +38,9 @@ def commands() -> argparse.ArgumentParser:
             parser.add_argument("file", type=Path)
     for name in ("stage", "apply"):
         sub.add_parser(name).add_argument("file", type=Path)
+    recover = sub.add_parser("recover", help="run the default diagnostic-driven recovery")
+    recover.add_argument("replay")
+    recover.add_argument("--delivery", required=True)
     for name in ("state", "status", "demo"):
         sub.add_parser(name)
     audit = sub.add_parser("audit")
@@ -124,6 +127,8 @@ def execute(args: argparse.Namespace) -> dict | None:
             return desk.ingest(args.replay, read(args.file))
         case "apply":
             return desk.apply(read(args.file))
+        case "recover":
+            return desk.recover(args.replay, args.delivery)
         case "preview":
             return desk.preview(args.replay)
         case "coverage":

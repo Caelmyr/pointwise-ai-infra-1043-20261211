@@ -9,6 +9,7 @@ from .desk.service import Desk
 POST = {
     "/bundle": "bundle", "/stage": "stage", "/ingest": "ingest", "/preview": "preview",
     "/coverage": "coverage", "/witnesses": "witnesses", "/plan": "plan", "/apply": "apply",
+    "/recover": "recover",
     "/audit": "audit", "/delivery": "delivery", "/group": "inspect", "/timeline": "timeline",
     "/factors": "possible_divisors", "/curve": "curve", "/diff": "diff", "/compare": "compare",
     "/captures": "capture_versions", "/gaps": "capture_gaps", "/energy-compare": "compare_energy",
