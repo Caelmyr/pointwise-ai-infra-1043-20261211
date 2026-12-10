@@ -1,0 +1,9 @@
+services:
+  app:
+    build: .
+    ports:
+      - "21540:21540"
+    volumes:
+      - recovery-state:/state
+volumes:
+  recovery-state:

@@ -1,0 +1,14 @@
+{
+  "checkpoint": {"name":"lift-12","step":12,"weights":{"aux":120,"core":40,"head":80}},
+  "replay": {"name":"replay-13","checkpoint":"lift-12","step":13,"limit":49,"factors":[1,2,4],
+    "groups":[
+      {"name":"aux","capture":"a-current","delta":8,"microbatches":{"m0":16,"m1":16}},
+      {"name":"core","capture":"c-current","delta":-2,"microbatches":{"m0":16,"m1":16}},
+      {"name":"head","capture":"h-current","delta":-8,"microbatches":{"m0":16,"m1":16}}
+    ]},
+  "witnesses": [
+    ["replay-13","lift-12","aux","a-old","m0","m1",-16],
+    ["replay-13","lift-12","core","c-current","m0","m1",-8],
+    ["replay-13","lift-12","head","h-current","m1","m0",16]
+  ]
+}
